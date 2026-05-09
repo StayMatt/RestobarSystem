@@ -4,6 +4,16 @@
     {
         public int Id { get; set; }
         public int Numero { get; set; }
-        public string Estado { get; set; } = "Libre"; // Libre o Ocupada
+        public DateTime? HoraApertura { get; set; }
+        public DateTime? HoraCierre { get; set; }
+        public EstadoMesa Estado { get; set; } = EstadoMesa.Libre;
+        public int Capacidad { get; set; }
+        public string? Observaciones { get; set; }
+    }
+    public enum EstadoMesa
+    {
+        Libre,
+        Ocupada,
+        Reservada
     }
 }

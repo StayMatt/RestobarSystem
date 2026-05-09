@@ -84,12 +84,23 @@ namespace RestobarApi.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Estado")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int>("Capacidad")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("HoraApertura")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("HoraCierre")
+                        .HasColumnType("datetime2");
 
                     b.Property<int>("Numero")
                         .HasColumnType("int");
+
+                    b.Property<string>("Observaciones")
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
@@ -104,15 +115,20 @@ namespace RestobarApi.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Estado")
-                        .IsRequired()
-                        .HasColumnType("nvarchar(max)");
+                    b.Property<int>("Estado")
+                        .HasColumnType("int");
 
                     b.Property<DateTime>("FechaApertura")
                         .HasColumnType("datetime2");
 
+                    b.Property<DateTime?>("FechaCierre")
+                        .HasColumnType("datetime2");
+
                     b.Property<int>("MesaId")
                         .HasColumnType("int");
+
+                    b.Property<string>("MetodoPago")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<decimal>("TotalAcumulado")
                         .HasPrecision(10, 2)
@@ -150,6 +166,16 @@ namespace RestobarApi.Migrations
 
                     b.Property<bool>("ControlaStock")
                         .HasColumnType("bit");
+
+                    b.Property<decimal>("Costo")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("Descripcion")
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<string>("ImagenUrl")
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Nombre")
                         .IsRequired()
@@ -190,6 +216,33 @@ namespace RestobarApi.Migrations
                     b.HasKey("Id");
 
                     b.ToTable("Roles");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Nombre = "Administrador"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Nombre = "Cajera"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Nombre = "Mesera"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Nombre = "Cocinero"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Nombre = "Bartender"
+                        });
                 });
 
             modelBuilder.Entity("RestobarApi.Models.Usuario", b =>
@@ -220,6 +273,16 @@ namespace RestobarApi.Migrations
                     b.HasIndex("RolId");
 
                     b.ToTable("Usuarios");
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            NombreCompleto = "Administrador del Sistema",
+                            PasswordHash = "admin123",
+                            RolId = 1,
+                            Username = "admin"
+                        });
                 });
 
             modelBuilder.Entity("RestobarApi.Models.DetallePedido", b =>

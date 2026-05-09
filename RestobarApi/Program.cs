@@ -1,45 +1,62 @@
 using RestobarApi.Data;
 using Microsoft.EntityFrameworkCore;
+using RestobarApi.Config;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// 1. Configurar CORS (Para que React desde el puerto 5173 o 3000 no sea bloqueado)
+// 1. Configurar CORS
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReactApp",
-        policy => policy.WithOrigins("http://localhost:5173", "http://localhost:3000") // Puertos por defecto de Vite/React
+        policy => policy.WithOrigins("http://localhost:5173", "http://localhost:3000")
                         .AllowAnyMethod()
                         .AllowAnyHeader());
 });
 
+// 2. CONFIGURACIÓN DE SEGURIDAD JWT
+builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(Encoding.ASCII.GetBytes(builder.Configuration["Jwt:Key"]!)),
+            ValidateIssuer = false,
+            ValidateAudience = false
+        };
+    });
 
-// 2. Agregar soporte para Controladores (Como tu MesasController)
+// 3. Registrar Controladores y Swagger (Solo una vez)
 builder.Services.AddControllers();
-
-// 3. Agregar Swagger (La pantalla verde para pruebas)
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// 4. Conexión a tu Base de Datos SQL Server
+builder.Services.AddAutoMapper(typeof(Program));
+// 4. Inyectar Servicios y AutoMapper (Tu arquitectura limpia)
+builder.Services.AddProjectServices();
+
+// 5. Conexión a Base de Datos
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
-    // Activar la interfaz visual de Swagger
     app.UseSwagger();
     app.UseSwaggerUI();
 }
 
 app.UseHttpsRedirection();
-
-// 5. Aplicar la política de CORS
 app.UseCors("AllowReactApp");
 
-// 6. Activar las rutas de los Controladores
+// ORDEN VITAL: Autenticación antes que Autorización
+app.UseAuthentication();
+app.UseAuthorization();
+
 app.MapControllers();
 
 app.Run();

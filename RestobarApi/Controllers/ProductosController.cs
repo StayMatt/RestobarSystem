@@ -1,112 +1,101 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using RestobarApi.Data;
-using RestobarApi.Models;
+using RestobarApi.DTOs.Producto;
+using RestobarApi.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 
 namespace RestobarApi.Controllers
 {
+    [Authorize] // Candado base
     [Route("api/[controller]")]
     [ApiController]
     public class ProductosController : ControllerBase
     {
-        private readonly AppDbContext _context;
+        private readonly IProductoService _productoService;
 
-        public ProductosController(AppDbContext context)
+        public ProductosController(IProductoService productoService)
         {
-            _context = context;
+            _productoService = productoService;
         }
 
-        // GET: api/Productos (Lista completa con stock para el Admin)
+        // --- LECTURA DEL MENÚ (Operativos y Admin) ---
+
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Producto>>> GetProductos()
+        [Authorize(Roles = "Administrador,Cajera,Mesera")]
+        public async Task<ActionResult<IEnumerable<ProductoDTO>>> GetProductos()
         {
-            return await _context.Productos.Include(p => p.Categoria).ToListAsync();
+            var productos = await _productoService.ObtenerTodosAsync();
+            return Ok(productos);
         }
 
-        // GET: api/Productos/activos (Para el menú del mesero)
         [HttpGet("activos")]
-        public async Task<ActionResult<IEnumerable<Producto>>> GetProductosActivos()
+        [Authorize(Roles = "Administrador,Cajera,Mesera")]
+        public async Task<ActionResult<IEnumerable<ProductoDTO>>> GetProductosActivos()
         {
-            // El mesero ve lo que está activo, y el frontend usará 'StockActual' 
-            // para mostrar un aviso si se está agotando.
-            return await _context.Productos
-                .Include(p => p.Categoria)
-                .Where(p => p.Activo == true)
-                .ToListAsync();
+            var productos = await _productoService.ObtenerActivosAsync();
+            return Ok(productos);
         }
 
-        // GET: api/Productos/alertas (Productos por debajo del stock mínimo)
+        // --- GESTIÓN E INVENTARIO (Solo Administrador) ---
+
         [HttpGet("alertas")]
-        public async Task<ActionResult<IEnumerable<Producto>>> GetAlertasStock()
+        [Authorize(Roles = "Administrador")] // El Admin revisa qué falta comprar
+        public async Task<ActionResult<IEnumerable<ProductoDTO>>> GetAlertasStock()
         {
-            return await _context.Productos
-                .Where(p => p.ControlaStock && p.StockActual <= p.StockMinimo)
-                .ToListAsync();
+            var productos = await _productoService.ObtenerAlertasStockAsync();
+            return Ok(productos);
         }
 
-        // POST: api/Productos (Creación con inventario inicial)
         [HttpPost]
-        public async Task<ActionResult<Producto>> PostProducto(Producto producto)
+        [Authorize(Roles = "Administrador")]
+        public async Task<ActionResult<ProductoDTO>> PostProducto(CrearProductoDTO dto)
         {
-            if (producto.Precio <= 0)
-                return BadRequest("El precio debe ser mayor a 0.");
-
-            if (producto.ControlaStock && producto.StockActual < 0)
-                return BadRequest("El stock inicial no puede ser negativo.");
-
-            if (producto.AreaDestino != "Cocina" && producto.AreaDestino != "Bar")
-                return BadRequest("El Área de Destino debe ser 'Cocina' o 'Bar'.");
-
-            _context.Productos.Add(producto);
-            await _context.SaveChangesAsync();
-
-            return CreatedAtAction(nameof(GetProductos), new { id = producto.Id }, producto);
+            try
+            {
+                var nuevoProducto = await _productoService.CrearAsync(dto);
+                return Ok(nuevoProducto);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { mensaje = ex.Message });
+            }
         }
 
-        // PUT: api/Productos/5/stock (Para REABASTECIMIENTO o ajustes manuales)
         [HttpPut("{id}/stock")]
+        [Authorize(Roles = "Administrador")]
         public async Task<IActionResult> ActualizarStock(int id, [FromBody] int cantidadNueva)
         {
-            var producto = await _context.Productos.FindAsync(id);
-            if (producto == null) return NotFound();
-
-            if (cantidadNueva < 0)
-                return BadRequest("El stock no puede ser negativo.");
-
-            // Registramos el cambio
-            producto.StockActual = cantidadNueva;
-
-            await _context.SaveChangesAsync();
-            return NoContent();
+            try
+            {
+                await _productoService.ActualizarStockAsync(id, cantidadNueva);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex) { return NotFound(new { mensaje = ex.Message }); }
+            catch (ArgumentException ex) { return BadRequest(new { mensaje = ex.Message }); }
         }
 
-        // PUT: api/Productos/5/estado (Activar/Desactivar del menú)
         [HttpPut("{id}/estado")]
+        [Authorize(Roles = "Administrador")]
         public async Task<IActionResult> CambiarDisponibilidad(int id, [FromBody] bool activo)
         {
-            var producto = await _context.Productos.FindAsync(id);
-            if (producto == null) return NotFound();
-
-            producto.Activo = activo;
-            await _context.SaveChangesAsync();
-
-            return NoContent();
+            try
+            {
+                await _productoService.CambiarDisponibilidadAsync(id, activo);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex) { return NotFound(new { mensaje = ex.Message }); }
         }
 
-        // PUT: api/Productos/5/precio (Cambio de precio para cuadre de caja futuro)
         [HttpPut("{id}/precio")]
+        [Authorize(Roles = "Administrador")]
         public async Task<IActionResult> CambiarPrecio(int id, [FromBody] decimal nuevoPrecio)
         {
-            if (nuevoPrecio <= 0)
-                return BadRequest("El precio debe ser mayor a 0.");
-
-            var producto = await _context.Productos.FindAsync(id);
-            if (producto == null) return NotFound();
-
-            producto.Precio = nuevoPrecio;
-            await _context.SaveChangesAsync();
-
-            return NoContent();
+            try
+            {
+                await _productoService.CambiarPrecioAsync(id, nuevoPrecio);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex) { return NotFound(new { mensaje = ex.Message }); }
+            catch (ArgumentException ex) { return BadRequest(new { mensaje = ex.Message }); }
         }
     }
 }

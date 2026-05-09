@@ -1,37 +1,44 @@
 ﻿using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using RestobarApi.Data;
-using RestobarApi.Models;
+using RestobarApi.DTOs.Categoria;
+using RestobarApi.Services.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 
 namespace RestobarApi.Controllers
 {
+    [Authorize] // Candado base: Cualquier usuario logueado puede entrar aquí
     [Route("api/[controller]")]
     [ApiController]
     public class CategoriasController : ControllerBase
     {
-        private readonly AppDbContext _context;
+        private readonly ICategoriaService _categoriaService;
 
-        public CategoriasController(AppDbContext context)
+        public CategoriasController(ICategoriaService categoriaService)
         {
-            _context = context;
+            _categoriaService = categoriaService;
         }
 
+        // Todos pueden ver las categorías
         [HttpGet]
-        public async Task<ActionResult<IEnumerable<Categoria>>> GetCategorias()
+        public async Task<ActionResult<IEnumerable<CategoriaDTO>>> GetCategorias()
         {
-            return await _context.Categorias.ToListAsync();
+            var categorias = await _categoriaService.ObtenerTodasAsync();
+            return Ok(categorias);
         }
 
+        // SOLO el Administrador puede crear categorías
         [HttpPost]
-        public async Task<ActionResult<Categoria>> PostCategoria(Categoria categoria)
+        [Authorize(Roles = "Administrador")]
+        public async Task<ActionResult<CategoriaDTO>> PostCategoria(CrearCategoriaDTO dto)
         {
-            if (string.IsNullOrEmpty(categoria.Nombre))
-                return BadRequest("El nombre es obligatorio.");
-
-            _context.Categorias.Add(categoria);
-            await _context.SaveChangesAsync();
-
-            return Ok(categoria);
+            try
+            {
+                var nuevaCategoria = await _categoriaService.CrearAsync(dto);
+                return Ok(nuevaCategoria);
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(new { mensaje = ex.Message });
+            }
         }
     }
 }
