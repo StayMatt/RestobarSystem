@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using RestobarApi.Data;
 using RestobarApi.DTOs.Producto;
@@ -86,6 +86,15 @@ namespace RestobarApi.Services.Implementations
             if (producto == null) throw new KeyNotFoundException("Producto no encontrado.");
 
             producto.Precio = nuevoPrecio;
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task EliminarAsync(int id)
+        {
+            var producto = await _context.Productos.FindAsync(id);
+            if (producto == null) throw new KeyNotFoundException("Producto no encontrado.");
+
+            _context.Productos.Remove(producto);
             await _context.SaveChangesAsync();
         }
     }

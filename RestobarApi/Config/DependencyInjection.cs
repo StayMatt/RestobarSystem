@@ -1,4 +1,4 @@
-﻿using RestobarApi.Services.Implementations;
+using RestobarApi.Services.Implementations;
 using RestobarApi.Services.Interfaces;
 
 namespace RestobarApi.Config
@@ -17,6 +17,11 @@ namespace RestobarApi.Config
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IUsuarioService, UsuarioService>();
             services.AddScoped<IAuthService, AuthService>();
+
+            // Caja y Stock
+            services.AddScoped<IMovimientoStockService, MovimientoStockService>();
+            services.AddScoped<ICajaService, CajaService>();
+
             return services;
         }
     }

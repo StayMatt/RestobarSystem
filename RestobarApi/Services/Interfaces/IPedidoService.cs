@@ -9,6 +9,7 @@ namespace RestobarApi.Services.Interfaces
         Task<IEnumerable<PendienteKDSDTO>> GetPendientesPorAreaAsync(string area);
         Task CambiarEstadoPreparacionAsync(int id, string nuevoEstado);
         Task<object> GetCuentaAsync(int id);
+        Task<IEnumerable<PendienteKDSDTO>> GetListosPorPedidoAsync(int pedidoId);
         Task<object> CerrarPedidoAsync(int id, CierrePedidoDTO request);
     }
 }

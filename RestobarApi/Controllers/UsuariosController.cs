@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using RestobarApi.DTOs.Usuario;
 using RestobarApi.Services.Interfaces;
@@ -38,6 +38,29 @@ namespace RestobarApi.Controllers
             {
                 return BadRequest(new { mensaje = ex.Message });
             }
+        }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> PutUsuario(int id, CrearUsuarioDTO dto)
+        {
+            try
+            {
+                await _usuarioService.ActualizarAsync(id, dto);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex) { return NotFound(new { mensaje = ex.Message }); }
+            catch (ArgumentException ex) { return BadRequest(new { mensaje = ex.Message }); }
+        }
+
+        [HttpDelete("{id}")]
+        public async Task<IActionResult> DeleteUsuario(int id)
+        {
+            try
+            {
+                await _usuarioService.EliminarAsync(id);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex) { return NotFound(new { mensaje = ex.Message }); }
         }
     }
 }

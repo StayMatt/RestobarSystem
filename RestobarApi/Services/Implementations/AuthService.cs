@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using RestobarApi.Data;
 using RestobarApi.DTOs.Auth;
@@ -38,6 +38,7 @@ namespace RestobarApi.Services.Implementations
             {
                 Subject = new ClaimsIdentity(new[]
                 {
+                    new Claim(ClaimTypes.NameIdentifier, usuario.Id.ToString()),
                     new Claim(ClaimTypes.Name, usuario.Username),
                     new Claim(ClaimTypes.Role, usuario.Rol!.Nombre),
                     new Claim("NombreCompleto", usuario.NombreCompleto)
@@ -51,6 +52,7 @@ namespace RestobarApi.Services.Implementations
             return new AuthResponseDTO
             {
                 Token = tokenHandler.WriteToken(token),
+                UsuarioId = usuario.Id,
                 Username = usuario.Username,
                 NombreUsuario = usuario.NombreCompleto,
                 Rol = usuario.Rol.Nombre

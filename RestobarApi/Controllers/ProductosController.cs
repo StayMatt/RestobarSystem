@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using RestobarApi.DTOs.Producto;
 using RestobarApi.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -96,6 +96,18 @@ namespace RestobarApi.Controllers
             }
             catch (KeyNotFoundException ex) { return NotFound(new { mensaje = ex.Message }); }
             catch (ArgumentException ex) { return BadRequest(new { mensaje = ex.Message }); }
+        }
+
+        [HttpDelete("{id}")]
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> DeleteProducto(int id)
+        {
+            try
+            {
+                await _productoService.EliminarAsync(id);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex) { return NotFound(new { mensaje = ex.Message }); }
         }
     }
 }

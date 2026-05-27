@@ -1,4 +1,4 @@
-﻿using RestobarApi.DTOs.Categoria;
+using RestobarApi.DTOs.Categoria;
 
 namespace RestobarApi.Services.Interfaces
 {
@@ -6,5 +6,7 @@ namespace RestobarApi.Services.Interfaces
     {
         Task<IEnumerable<CategoriaDTO>> ObtenerTodasAsync();
         Task<CategoriaDTO> CrearAsync(CrearCategoriaDTO dto);
+        Task ActualizarAsync(int id, CrearCategoriaDTO dto);
+        Task EliminarAsync(int id);
     }
 }

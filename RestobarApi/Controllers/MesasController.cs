@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Authorization;
 using RestobarApi.DTOs.Mesa;
 using RestobarApi.Services.Interfaces;
@@ -73,6 +73,19 @@ namespace RestobarApi.Controllers
             try
             {
                 await _mesaService.CambiarNumeroAsync(id, nuevoNumero);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex) { return NotFound(new { mensaje = ex.Message }); }
+            catch (ArgumentException ex) { return BadRequest(new { mensaje = ex.Message }); }
+        }
+
+        [HttpPut("{id}")]
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> PutMesa(int id, CrearMesaDTO dto)
+        {
+            try
+            {
+                await _mesaService.ActualizarAsync(id, dto);
                 return NoContent();
             }
             catch (KeyNotFoundException ex) { return NotFound(new { mensaje = ex.Message }); }

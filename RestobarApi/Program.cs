@@ -1,4 +1,4 @@
-using RestobarApi.Data;
+ï»¿using RestobarApi.Data;
 using Microsoft.EntityFrameworkCore;
 using RestobarApi.Config;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -11,12 +11,17 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("AllowReactApp",
-        policy => policy.WithOrigins("http://localhost:5173", "http://localhost:3000")
+        policy => policy.WithOrigins(
+                            "http://localhost:5173",
+                            "http://localhost:5174",
+                            "http://localhost:5175",
+                            "http://localhost:3000"
+                        )
                         .AllowAnyMethod()
                         .AllowAnyHeader());
 });
 
-// 2. CONFIGURACIÓN DE SEGURIDAD JWT
+// 2. CONFIGURACION DE SEGURIDAD JWT
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
     {
@@ -29,16 +34,16 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
         };
     });
 
-// 3. Registrar Controladores y Swagger (Solo una vez)
+// 3. Registrar Controladores y Swagger
 builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddAutoMapper(typeof(Program));
-// 4. Inyectar Servicios y AutoMapper (Tu arquitectura limpia)
+// 4. Inyectar Servicios y AutoMapper (arquitectura limpia)
 builder.Services.AddProjectServices();
 
-// 5. Conexión a Base de Datos
+// 5. Conexion a Base de Datos
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
@@ -53,7 +58,7 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseCors("AllowReactApp");
 
-// ORDEN VITAL: Autenticación antes que Autorización
+// ORDEN VITAL: Autenticacion antes que Autorizacion
 app.UseAuthentication();
 app.UseAuthorization();
 

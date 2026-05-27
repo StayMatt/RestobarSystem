@@ -1,4 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using RestobarApi.Data;
 using RestobarApi.DTOs.Pedido;
 using RestobarApi.Models;
@@ -9,10 +9,12 @@ namespace RestobarApi.Services.Implementations
     public class PedidoService : IPedidoService
     {
         private readonly AppDbContext _context;
+        private readonly IMovimientoStockService _stockService;
 
-        public PedidoService(AppDbContext context)
+        public PedidoService(AppDbContext context, IMovimientoStockService stockService)
         {
             _context = context;
+            _stockService = stockService;
         }
 
         public async Task<object> AbrirMesaAsync(AperturaMesaDTO request)
@@ -65,6 +67,8 @@ namespace RestobarApi.Services.Implementations
                             throw new ArgumentException($"Stock insuficiente para {producto.Nombre}. Disponible: {producto.StockActual}");
                         }
                         producto.StockActual -= item.Cantidad;
+                        // Registrar movimiento de stock por venta
+                        await _stockService.RegistrarVentaAsync(producto.Id, item.Cantidad, request.PedidoId);
                     }
 
                     var nuevoDetalle = new DetallePedido
@@ -188,6 +192,29 @@ namespace RestobarApi.Services.Implementations
                 Mensaje = $"Pedido pagado con {request.MetodoPago}. Mesa {pedido.Mesa?.Numero} liberada.",
                 TotalCobrado = pedido.TotalAcumulado
             };
+        }
+        public async Task<IEnumerable<PendienteKDSDTO>> GetListosPorPedidoAsync(int pedidoId)
+        {
+            // Filtramos los detalles que pertenecen a este pedido en específico
+            // y cuyo estado de preparación sea exactamente "Listo"
+            var listos = await _context.DetallesPedidos
+                .Include(d => d.Producto)
+                .Include(d => d.Pedido)
+                    .ThenInclude(p => p.Mesa)
+                .Where(d => d.PedidoId == pedidoId && d.EstadoPrep == "Listo")
+                .Select(d => new PendienteKDSDTO
+                {
+                    DetalleId = d.Id,
+                    Mesa = d.Pedido!.Mesa!.Numero,
+                    Producto = d.Producto!.Nombre,
+                    Cantidad = d.Cantidad,
+                    Notas = d.Notas,
+                    Estado = d.EstadoPrep,
+                    Hora = d.Pedido.FechaApertura.ToString("HH:mm")
+                })
+                .ToListAsync();
+
+            return listos;
         }
     }
 }

@@ -1,4 +1,4 @@
-﻿using RestobarApi.DTOs.Producto;
+using RestobarApi.DTOs.Producto;
 
 namespace RestobarApi.Services.Interfaces
 {
@@ -11,5 +11,6 @@ namespace RestobarApi.Services.Interfaces
         Task ActualizarStockAsync(int id, int cantidadNueva);
         Task CambiarDisponibilidadAsync(int id, bool activo);
         Task CambiarPrecioAsync(int id, decimal nuevoPrecio);
+        Task EliminarAsync(int id);
     }
 }

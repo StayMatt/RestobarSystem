@@ -1,4 +1,4 @@
-﻿using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc;
 using RestobarApi.DTOs.Categoria;
 using RestobarApi.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -39,6 +39,32 @@ namespace RestobarApi.Controllers
             {
                 return BadRequest(new { mensaje = ex.Message });
             }
+        }
+
+        [HttpPut("{id}")]
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> PutCategoria(int id, CrearCategoriaDTO dto)
+        {
+            try
+            {
+                await _categoriaService.ActualizarAsync(id, dto);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex) { return NotFound(new { mensaje = ex.Message }); }
+            catch (ArgumentException ex) { return BadRequest(new { mensaje = ex.Message }); }
+        }
+
+        [HttpDelete("{id}")]
+        [Authorize(Roles = "Administrador")]
+        public async Task<IActionResult> DeleteCategoria(int id)
+        {
+            try
+            {
+                await _categoriaService.EliminarAsync(id);
+                return NoContent();
+            }
+            catch (KeyNotFoundException ex) { return NotFound(new { mensaje = ex.Message }); }
+            catch (ArgumentException ex) { return BadRequest(new { mensaje = ex.Message }); }
         }
     }
 }

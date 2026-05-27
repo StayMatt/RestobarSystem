@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using RestobarApi.Data;
 using RestobarApi.DTOs.Mesa;
@@ -113,6 +113,25 @@ namespace RestobarApi.Services.Implementations
             if (mesa == null) throw new KeyNotFoundException("Mesa no encontrada.");
 
             mesa.Numero = nuevoNumero;
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task ActualizarAsync(int id, CrearMesaDTO dto)
+        {
+            if (dto.Numero <= 0) throw new ArgumentException("El número de mesa debe ser mayor a 0.");
+
+            var mesa = await _context.Mesas.FindAsync(id);
+            if (mesa == null) throw new KeyNotFoundException("Mesa no encontrada.");
+
+            if (dto.Numero != mesa.Numero)
+            {
+                var existe = await _context.Mesas.AnyAsync(m => m.Numero == dto.Numero && m.Id != id);
+                if (existe) throw new ArgumentException("Ya existe una mesa con ese número.");
+            }
+
+            mesa.Numero = dto.Numero;
+            mesa.Capacidad = dto.Capacidad;
+            mesa.Observaciones = dto.Observaciones;
             await _context.SaveChangesAsync();
         }
 

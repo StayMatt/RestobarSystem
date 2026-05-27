@@ -1,4 +1,4 @@
-﻿using AutoMapper;
+using AutoMapper;
 using Microsoft.EntityFrameworkCore;
 using RestobarApi.Data;
 using RestobarApi.DTOs.Usuario;
@@ -37,6 +37,37 @@ namespace RestobarApi.Services.Implementations
             // Cargamos el rol para devolver el DTO bonito
             await _context.Entry(usuario).Reference(u => u.Rol).LoadAsync();
             return _mapper.Map<UsuarioDTO>(usuario);
+        }
+
+        public async Task ActualizarAsync(int id, CrearUsuarioDTO dto)
+        {
+            var usuario = await _context.Usuarios.FindAsync(id);
+            if (usuario == null) throw new KeyNotFoundException("Usuario no encontrado.");
+
+            // Validar username único (excluyendo el propio)
+            if (await _context.Usuarios.AnyAsync(u => u.Username == dto.Username && u.Id != id))
+                throw new ArgumentException("El nombre de usuario ya está en uso.");
+
+            usuario.NombreCompleto = dto.NombreCompleto;
+            usuario.Username = dto.Username;
+            usuario.RolId = dto.RolId;
+
+            // Solo actualizar contraseña si se envió una nueva
+            if (!string.IsNullOrWhiteSpace(dto.Password))
+            {
+                usuario.PasswordHash = dto.Password;
+            }
+
+            await _context.SaveChangesAsync();
+        }
+
+        public async Task EliminarAsync(int id)
+        {
+            var usuario = await _context.Usuarios.FindAsync(id);
+            if (usuario == null) throw new KeyNotFoundException("Usuario no encontrado.");
+
+            _context.Usuarios.Remove(usuario);
+            await _context.SaveChangesAsync();
         }
     }
 }

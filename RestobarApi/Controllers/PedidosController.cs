@@ -97,5 +97,18 @@ namespace RestobarApi.Controllers
             }
             catch (ArgumentException ex) { return BadRequest(new { mensaje = ex.Message }); }
         }
+
+        // GET: /api/Pedidos/{id}/listos - Mesera ve que platos estan listos para entregar
+        [HttpGet("{id}/listos")]
+        [Authorize(Roles = "Administrador,Cajera,Mesera")]
+        public async Task<IActionResult> GetListosPorPedido(int id)
+        {
+            try
+            {
+                var listos = await _pedidoService.GetListosPorPedidoAsync(id);
+                return Ok(listos);
+            }
+            catch (Exception ex) { return BadRequest(new { mensaje = ex.Message }); }
+        }
     }
 }
