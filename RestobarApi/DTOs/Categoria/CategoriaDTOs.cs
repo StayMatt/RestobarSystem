@@ -1,4 +1,6 @@
-﻿namespace RestobarApi.DTOs.Categoria
+using System.ComponentModel.DataAnnotations;
+
+namespace RestobarApi.DTOs.Categoria
 {
     public class CategoriaDTO
     {
@@ -8,6 +10,7 @@
 
     public class CrearCategoriaDTO
     {
+        [Required(ErrorMessage = "El nombre de la categoría es obligatorio.")]
         public string Nombre { get; set; } = string.Empty;
     }
 }

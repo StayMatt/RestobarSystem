@@ -8,6 +8,7 @@ namespace RestobarApi.Services.Interfaces
         Task<IEnumerable<ProductoDTO>> ObtenerActivosAsync();
         Task<IEnumerable<ProductoDTO>> ObtenerAlertasStockAsync();
         Task<ProductoDTO> CrearAsync(CrearProductoDTO dto);
+        Task<ProductoDTO> ActualizarAsync(int id, CrearProductoDTO dto);
         Task ActualizarStockAsync(int id, int cantidadNueva);
         Task CambiarDisponibilidadAsync(int id, bool activo);
         Task CambiarPrecioAsync(int id, decimal nuevoPrecio);

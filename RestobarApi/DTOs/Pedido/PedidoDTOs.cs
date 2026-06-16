@@ -1,9 +1,14 @@
-﻿namespace RestobarApi.DTOs.Pedido
+using System.ComponentModel.DataAnnotations;
+
+namespace RestobarApi.DTOs.Pedido
 {
     // 1. Para que el mesero abra una mesa
     public class AperturaMesaDTO
     {
+        [Range(1, int.MaxValue, ErrorMessage = "El ID de la mesa es requerido.")]
         public int MesaId { get; set; }
+
+        [Range(1, int.MaxValue, ErrorMessage = "El ID del usuario es requerido.")]
         public int UsuarioId { get; set; }
     }
 
@@ -11,12 +16,16 @@
     public class EnviarComandaDTO
     {
         public int PedidoId { get; set; }
+
+        [MinLength(1, ErrorMessage = "Debe haber al menos un ítem en la comanda.")]
         public List<ItemComandaDTO> Items { get; set; } = new List<ItemComandaDTO>();
     }
 
     public class ItemComandaDTO
     {
         public int ProductoId { get; set; }
+
+        [Range(1, int.MaxValue, ErrorMessage = "La cantidad debe ser mayor a 0.")]
         public int Cantidad { get; set; }
         public string? Notas { get; set; }
     }
@@ -36,6 +45,7 @@
     // 4. Para que el cajero cierre la cuenta
     public class CierrePedidoDTO
     {
-        public string MetodoPago { get; set; } = string.Empty; // Ej: Efectivo, Visa, Yape
+        [Required(ErrorMessage = "El método de pago es obligatorio.")]
+        public string MetodoPago { get; set; } = string.Empty; // Ej: Efectivo, Tarjeta, Yape/Plin
     }
 }

@@ -60,6 +60,19 @@ namespace RestobarApi.Controllers
             }
         }
 
+        [HttpPut("{id}")]
+        [Authorize(Roles = "Administrador")]
+        public async Task<ActionResult<ProductoDTO>> PutProducto(int id, CrearProductoDTO dto)
+        {
+            try
+            {
+                var producto = await _productoService.ActualizarAsync(id, dto);
+                return Ok(producto);
+            }
+            catch (KeyNotFoundException ex) { return NotFound(new { mensaje = ex.Message }); }
+            catch (ArgumentException ex) { return BadRequest(new { mensaje = ex.Message }); }
+        }
+
         [HttpPut("{id}/stock")]
         [Authorize(Roles = "Administrador")]
         public async Task<IActionResult> ActualizarStock(int id, [FromBody] int cantidadNueva)

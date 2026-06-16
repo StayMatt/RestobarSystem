@@ -44,7 +44,8 @@ namespace RestobarApi.Services.Implementations
 
         public async Task<ProductoDTO> CrearAsync(CrearProductoDTO dto)
         {
-            // Validaciones sacadas del controlador
+            if (string.IsNullOrWhiteSpace(dto.Nombre))
+                throw new ArgumentException("El nombre del producto es obligatorio.");
             if (dto.Precio <= 0) throw new ArgumentException("El precio debe ser mayor a 0.");
             if (dto.ControlaStock && dto.StockActual < 0) throw new ArgumentException("El stock inicial no puede ser negativo.");
             if (dto.AreaDestino != "Cocina" && dto.AreaDestino != "Bar") throw new ArgumentException("El Área de Destino debe ser 'Cocina' o 'Bar'.");
@@ -52,6 +53,33 @@ namespace RestobarApi.Services.Implementations
             var producto = _mapper.Map<Producto>(dto);
 
             _context.Productos.Add(producto);
+            await _context.SaveChangesAsync();
+
+            await _context.Entry(producto).Reference(p => p.Categoria).LoadAsync();
+            return _mapper.Map<ProductoDTO>(producto);
+        }
+
+        public async Task<ProductoDTO> ActualizarAsync(int id, CrearProductoDTO dto)
+        {
+            var producto = await _context.Productos.FindAsync(id);
+            if (producto == null) throw new KeyNotFoundException("Producto no encontrado.");
+
+            if (string.IsNullOrWhiteSpace(dto.Nombre))
+                throw new ArgumentException("El nombre del producto es obligatorio.");
+            if (dto.Precio <= 0) throw new ArgumentException("El precio debe ser mayor a 0.");
+            if (dto.AreaDestino != "Cocina" && dto.AreaDestino != "Bar")
+                throw new ArgumentException("El Área de Destino debe ser 'Cocina' o 'Bar'.");
+
+            producto.Nombre = dto.Nombre;
+            producto.Descripcion = dto.Descripcion;
+            producto.ImagenUrl = dto.ImagenUrl;
+            producto.Costo = dto.Costo;
+            producto.Precio = dto.Precio;
+            producto.AreaDestino = dto.AreaDestino;
+            producto.StockMinimo = dto.StockMinimo;
+            producto.ControlaStock = dto.ControlaStock;
+            producto.CategoriaId = dto.CategoriaId;
+
             await _context.SaveChangesAsync();
 
             await _context.Entry(producto).Reference(p => p.Categoria).LoadAsync();
@@ -94,6 +122,18 @@ namespace RestobarApi.Services.Implementations
             var producto = await _context.Productos.FindAsync(id);
             if (producto == null) throw new KeyNotFoundException("Producto no encontrado.");
 
+            // Soft delete: si tiene detalles de pedido, solo desactivar
+            var tieneDetalles = await _context.DetallesPedidos.AnyAsync(d => d.ProductoId == id);
+            var tieneMovimientos = await _context.MovimientosStock.AnyAsync(m => m.ProductoId == id);
+
+            if (tieneDetalles || tieneMovimientos)
+            {
+                producto.Activo = false;
+                await _context.SaveChangesAsync();
+                return; // soft-delete exitoso
+            }
+
+            // Hard delete solo si no tiene referencias
             _context.Productos.Remove(producto);
             await _context.SaveChangesAsync();
         }

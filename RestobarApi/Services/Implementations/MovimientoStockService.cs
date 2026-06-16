@@ -78,10 +78,21 @@ namespace RestobarApi.Services.Implementations
             var producto = await _context.Productos.FindAsync(productoId);
             if (producto == null) return;
 
+            var pedido = await _context.Pedidos.FindAsync(pedidoId);
+            var usuarioId = pedido?.UsuarioId;
+
+            // Si por alguna razón no se encuentra el usuario, buscamos un admin u omitimos para no dar error FK
+            if (usuarioId == null)
+            {
+                var admin = await _context.Usuarios.FirstOrDefaultAsync();
+                if (admin != null) usuarioId = admin.Id;
+                else return; // no se puede registrar sin usuario válido en DB
+            }
+
             var movimiento = new MovimientoStock
             {
                 ProductoId = productoId,
-                UsuarioId = 1, // Sistema — la venta se registra automáticamente
+                UsuarioId = usuarioId.Value, // Sistema o usuario que abrió pedido
                 TipoMovimiento = "Venta",
                 CantidadAnterior = producto.StockActual + cantidad, // antes del decremento
                 CantidadNueva = producto.StockActual,

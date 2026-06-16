@@ -16,7 +16,6 @@ namespace RestobarApi.Config
             // --- ESTAS DOS SON CRÍTICAS PARA EL LOGIN ---
             services.AddScoped<IAuthService, AuthService>();
             services.AddScoped<IUsuarioService, UsuarioService>();
-            services.AddScoped<IAuthService, AuthService>();
 
             // Caja y Stock
             services.AddScoped<IMovimientoStockService, MovimientoStockService>();

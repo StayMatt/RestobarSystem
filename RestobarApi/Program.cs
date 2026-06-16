@@ -1,4 +1,4 @@
-﻿using RestobarApi.Data;
+using RestobarApi.Data;
 using Microsoft.EntityFrameworkCore;
 using RestobarApi.Config;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -48,6 +48,28 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 var app = builder.Build();
+
+// MIDDLEWARE GLOBAL DE ERRORES — evita que se filtren stack traces al cliente
+app.Use(async (context, next) =>
+{
+    try
+    {
+        await next(context);
+    }
+    catch (Exception ex)
+    {
+        context.Response.ContentType = "application/json";
+        var (statusCode, mensaje) = ex switch
+        {
+            UnauthorizedAccessException => (401, ex.Message),
+            KeyNotFoundException => (404, ex.Message),
+            ArgumentException => (400, ex.Message),
+            _ => (500, "Error interno del servidor.")
+        };
+        context.Response.StatusCode = statusCode;
+        await context.Response.WriteAsJsonAsync(new { mensaje });
+    }
+});
 
 if (app.Environment.IsDevelopment())
 {

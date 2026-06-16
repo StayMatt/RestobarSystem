@@ -35,7 +35,8 @@ namespace RestobarApi.Services.Implementations
                 TotalAcumulado = 0
             };
 
-            mesa.Estado = EstadoMesa.Ocupada; // Usamos el Enum
+            mesa.Estado = EstadoMesa.Ocupada;
+            mesa.HoraApertura = DateTime.Now;
 
             _context.Pedidos.Add(nuevoPedido);
             await _context.SaveChangesAsync();
@@ -164,25 +165,30 @@ namespace RestobarApi.Services.Implementations
             };
         }
 
+        // Métodos de pago válidos
+        private static readonly string[] MetodosPagoValidos = { "Efectivo", "Tarjeta", "Yape/Plin" };
+
         public async Task<object> CerrarPedidoAsync(int id, CierrePedidoDTO request)
         {
+            // Validar método de pago
+            if (!MetodosPagoValidos.Contains(request.MetodoPago))
+                throw new ArgumentException($"Método de pago no válido. Use: {string.Join(", ", MetodosPagoValidos)}");
+
             var pedido = await _context.Pedidos
                 .Include(p => p.Mesa)
                 .FirstOrDefaultAsync(p => p.Id == id);
 
-            // Verificamos con el Enum
-            if (pedido == null || pedido.Estado == EstadoPedido.Pagado)
+            if (pedido == null || pedido.Estado == EstadoPedido.Pagado || pedido.Estado == EstadoPedido.Anulado)
                 throw new ArgumentException("Pedido no válido para cierre.");
 
-            // Guardamos los datos del pago y la hora de cierre
             pedido.Estado = EstadoPedido.Pagado;
             pedido.MetodoPago = request.MetodoPago;
             pedido.FechaCierre = DateTime.Now;
 
-            // Liberamos la mesa usando el Enum
             if (pedido.Mesa != null)
             {
                 pedido.Mesa.Estado = EstadoMesa.Libre;
+                pedido.Mesa.HoraCierre = DateTime.Now;
             }
 
             await _context.SaveChangesAsync();

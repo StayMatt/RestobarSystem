@@ -140,6 +140,11 @@ namespace RestobarApi.Services.Implementations
             var mesa = await _context.Mesas.FindAsync(id);
             if (mesa == null) throw new KeyNotFoundException("Mesa no encontrada.");
 
+            // Validar que no tenga pedidos asociados
+            var tienePedidos = await _context.Pedidos.AnyAsync(p => p.MesaId == id);
+            if (tienePedidos)
+                throw new ArgumentException("No se puede eliminar: esta mesa tiene pedidos registrados. Elimine los pedidos primero.");
+
             _context.Mesas.Remove(mesa);
             await _context.SaveChangesAsync();
         }

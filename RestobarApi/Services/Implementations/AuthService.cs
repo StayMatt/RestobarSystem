@@ -22,12 +22,32 @@ namespace RestobarApi.Services.Implementations
 
         public async Task<AuthResponseDTO> LoginAsync(LoginDTO dto)
         {
-            // Buscamos al usuario usando PasswordHash
+            // Buscamos al usuario por username
             var usuario = await _context.Usuarios
                 .Include(u => u.Rol)
-                .FirstOrDefaultAsync(u => u.Username == dto.Username && u.PasswordHash == dto.Password);
+                .FirstOrDefaultAsync(u => u.Username == dto.Username);
 
             if (usuario == null)
+                throw new UnauthorizedAccessException("Usuario o contraseña incorrectos.");
+
+            bool isPasswordValid = false;
+            try
+            {
+                isPasswordValid = BCrypt.Net.BCrypt.Verify(dto.Password, usuario.PasswordHash);
+            }
+            catch (BCrypt.Net.SaltParseException)
+            {
+                // Si la contraseña guardada está en texto plano antiguo, lanzará esta excepción.
+                if (usuario.PasswordHash == dto.Password)
+                {
+                    isPasswordValid = true;
+                    // Actualizar el hash automáticamente para futuras sesiones
+                    usuario.PasswordHash = BCrypt.Net.BCrypt.HashPassword(dto.Password);
+                    await _context.SaveChangesAsync();
+                }
+            }
+
+            if (!isPasswordValid)
                 throw new UnauthorizedAccessException("Usuario o contraseña incorrectos.");
 
             // Generación del Token
